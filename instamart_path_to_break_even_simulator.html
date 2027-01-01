@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Instamart Path to Break-Even Simulator</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            navy: '#0F172A',
+            swiggy: '#F97316',
+            'swiggy-dark': '#EA580C',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom polished range sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #E2E8F0;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #F97316;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    input[type="range"]:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    input[type="range"]:disabled::-webkit-slider-thumb {
+      background: #94A3B8;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-navy antialiased min-h-screen">
+
+  <!-- Main Container -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- 1. Header -->
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-slate-200">
+      <div>
+        <div class="flex items-center gap-2.5 mb-1.5">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-wide uppercase bg-orange-100 text-orange-700 border border-orange-200">
+            Interactive Strategy Model
+          </span>
+          <span class="text-xs font-medium text-slate-500">Swiggy Q4 FY25 – Q2 FY27 Shareholder Letters</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-navy">
+          Instamart Path to Break-Even
+        </h1>
+        <p class="text-sm sm:text-base text-slate-600 mt-1">
+          Interactive unit economics &amp; dark-store throughput simulator modeling management's CM levers and below-CM cost absorption.
+        </p>
+      </div>
+
+      <!-- Recommendation Badge -->
+      <div class="bg-navy text-white rounded-xl px-4 py-3 shadow-sm border border-slate-800 max-w-md shrink-0">
+        <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-orange-400 mb-1">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          Recommendation to CEO
+        </div>
+        <p class="text-sm font-medium leading-snug text-slate-100">
+          Prioritize CM levers and store densification before adding new stores.
+        </p>
+      </div>
+    </header>
+
+    <!-- 2. Top Hero KPI Strip -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- KPI 1: Target CM / Order -->
+      <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Net CM / Order</span>
+          <span id="cmBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Positive</span>
+        </div>
+        <div id="kpiNetCm" class="text-3xl font-extrabold tracking-tight text-navy">₹28.6</div>
+        <p id="kpiCmSub" class="text-xs text-slate-500 mt-1.5">Base -₹1.4 + ₹30.0 active levers</p>
+      </div>
+
+      <!-- KPI 2: Daily Store Fixed Cost -->
+      <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Daily Store Fixed Cost</span>
+          <span id="fixedPctBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">100% Fixed</span>
+        </div>
+        <div id="kpiDailyFixed" class="text-3xl font-extrabold tracking-tight text-navy">₹69,515</div>
+        <p id="kpiFixedSub" class="text-xs text-slate-500 mt-1.5">₹63.6/order × 1,093 Q4 FY26 OPD</p>
+      </div>
+
+      <!-- KPI 3: Break-Even Orders / Day -->
+      <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm ring-1 ring-orange-100">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Break-Even OPD</span>
+          <span id="beBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-700">Required</span>
+        </div>
+        <div id="kpiBreakEven" class="text-3xl font-extrabold tracking-tight text-swiggy">2,431</div>
+        <p id="kpiBeSub" class="text-xs text-slate-500 mt-1.5">Orders per dark store per day</p>
+      </div>
+
+      <!-- KPI 4: Gap vs Q4 FY26 Throughput -->
+      <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Gap vs. Q4 FY26</span>
+          <span id="gapBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">1,093 Base</span>
+        </div>
+        <div id="kpiGap" class="text-3xl font-extrabold tracking-tight text-navy">2.2x</div>
+        <p id="kpiGapSub" class="text-xs text-slate-500 mt-1.5">+1,338 orders/day needed per store</p>
+      </div>
+    </section>
+
+    <!-- 3. Preset Scenario Buttons -->
+    <section class="flex flex-wrap items-center gap-2.5">
+      <span class="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1">Scenarios:</span>
+      <button type="button" data-preset="base" class="preset-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition border bg-navy text-white border-navy shadow-sm">
+        Base Model (All 4 Levers)
+      </button>
+      <button type="button" data-preset="noOpLev" class="preset-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition border bg-white text-slate-700 border-slate-200 hover:border-orange-300 hover:text-orange-700">
+        No Operating Leverage (~2,950)
+      </button>
+      <button type="button" data-preset="q2Start" class="preset-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition border bg-white text-slate-700 border-slate-200 hover:border-orange-300 hover:text-orange-700">
+        Q2 FY27 CM Start (~3,000)
+      </button>
+      <button type="button" data-preset="fixed80" class="preset-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition border bg-white text-slate-700 border-slate-200 hover:border-orange-300 hover:text-orange-700">
+        80% Fixed Below-CM (~3,500)
+      </button>
+    </section>
+
+    <!-- Main Workspace: Left Controls / Right Charts -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 4. Left Column: Interactive Controls (4 cols) -->
+      <aside class="lg:col-span-4 space-y-5">
+
+        <!-- CM Levers Card -->
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-navy">Contribution Margin Levers</h2>
+            <span class="text-xs font-medium text-slate-500">₹ / order</span>
+          </div>
+
+          <!-- Lever 1: Mix & Margin -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                <input type="checkbox" id="toggleMix" checked class="w-4 h-4 accent-orange-500 rounded cursor-pointer" />
+                <span class="text-sm font-semibold text-slate-800">Mix &amp; Margin</span>
+              </label>
+              <span id="valMix" class="text-sm font-bold text-swiggy tabular-nums">+₹10.0</span>
+            </div>
+            <input type="range" id="rangeMix" min="0" max="15" step="0.5" value="10" class="w-full" />
+          </div>
+
+          <!-- Lever 2: Ads Revenue -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                <input type="checkbox" id="toggleAds" checked class="w-4 h-4 accent-orange-500 rounded cursor-pointer" />
+                <span class="text-sm font-semibold text-slate-800">Ads Revenue</span>
+              </label>
+              <span id="valAds" class="text-sm font-bold text-swiggy tabular-nums">+₹10.0</span>
+            </div>
+            <input type="range" id="rangeAds" min="0" max="15" step="0.5" value="10" class="w-full" />
+          </div>
+
+          <!-- Lever 3: Densification & Automation -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                <input type="checkbox" id="toggleDens" checked class="w-4 h-4 accent-orange-500 rounded cursor-pointer" />
+                <span class="text-sm font-semibold text-slate-800">Densification &amp; Automation</span>
+              </label>
+              <span id="valDens" class="text-sm font-bold text-swiggy tabular-nums">+₹5.0</span>
+            </div>
+            <input type="range" id="rangeDens" min="0" max="10" step="0.5" value="5" class="w-full" />
+          </div>
+
+          <!-- Lever 4: Operating Leverage -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                <input type="checkbox" id="toggleOpLev" checked class="w-4 h-4 accent-orange-500 rounded cursor-pointer" />
+                <span class="text-sm font-semibold text-slate-800">Operating Leverage</span>
+              </label>
+              <span id="valOpLev" class="text-sm font-bold text-swiggy tabular-nums">+₹5.0</span>
+            </div>
+            <input type="range" id="rangeOpLev" min="0" max="10" step="0.5" value="5" class="w-full" />
+          </div>
+        </div>
+
+        <!-- Baseline & Cost Assumptions Card -->
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-navy">Baseline &amp; Cost Assumptions</h2>
+            <span class="text-xs font-medium text-slate-500">Model Inputs</span>
+          </div>
+
+          <!-- Starting CM -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-semibold text-slate-800">Starting CM / Order</span>
+              <span id="valStartCm" class="text-sm font-bold text-rose-600 tabular-nums">-₹1.4</span>
+            </div>
+            <input type="range" id="rangeStartCm" min="-12.6" max="5" step="0.2" value="-1.4" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-400">
+              <span>Q4 FY26 (-₹12.6)</span>
+              <span>Q1 FY27 (-₹1.4)</span>
+              <span>+₹5</span>
+            </div>
+          </div>
+
+          <!-- Fixed % of Below-CM Cost -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-semibold text-slate-800">Below-CM Cost Fixed (%)</span>
+              <span id="valFixedPct" class="text-sm font-bold text-navy tabular-nums">100%</span>
+            </div>
+            <input type="range" id="rangeFixedPct" min="50" max="100" step="1" value="100" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-500">
+              <span id="lblFixedSplit">Fixed: ₹63.6/ord</span>
+              <span id="lblVarSplit">Variable: ₹0.0/ord</span>
+            </div>
+          </div>
+
+          <!-- Current Store Throughput -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-semibold text-slate-800">Current Store Throughput</span>
+              <span id="valCurrentOpd" class="text-sm font-bold text-navy tabular-nums">1,093 OPD</span>
+            </div>
+            <input type="range" id="rangeCurrentOpd" min="800" max="3500" step="10" value="1093" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-400">
+              <span>800</span>
+              <span>Q4 FY26 (1,093)</span>
+              <span>3,500</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 5. Right Column: Charts (8 cols) -->
+      <div class="lg:col-span-8 space-y-6">
+
+        <!-- Chart 1: Contribution Margin Waterfall -->
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-navy">Contribution Margin Bridge (₹ / Order)</h2>
+              <p class="text-xs text-slate-500">Cumulative impact of management levers before below-CM store &amp; central costs (₹63.6/ord)</p>
+            </div>
+            <span id="waterfallTotalTag" class="self-start sm:self-auto text-xs font-bold px-2.5 py-1 rounded-md bg-slate-100 text-navy tabular-nums">
+              Gross CM: ₹28.6
+            </span>
+          </div>
+          <div class="relative h-64 sm:h-72 w-full">
+            <canvas id="waterfallChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Break-Even Sensitivity Comparison -->
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-navy">Break-Even Sensitivity (Orders / Dark Store / Day)</h2>
+              <p class="text-xs text-slate-500">Your current model compared against actual Q4 FY26 throughput &amp; sensitivity cases</p>
+            </div>
+            <span class="self-start sm:self-auto inline-flex items-center gap-1.5 text-xs font-semibold text-orange-700">
+              <span class="w-2.5 h-2.5 rounded-sm bg-swiggy inline-block"></span>
+              Your Current Model
+            </span>
+          </div>
+          <div class="relative h-64 sm:h-72 w-full">
+            <canvas id="sensitivityChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Bottom Strip: Takeaway, Historical Context & Methodology -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Strategic Takeaway -->
+      <div class="lg:col-span-7 bg-white rounded-xl p-5 border border-slate-200 shadow-sm border-l-4 border-l-swiggy flex flex-col justify-center">
+        <div class="text-xs font-bold uppercase tracking-wider text-swiggy mb-1.5">Dynamic Strategic Takeaway</div>
+        <p id="strategicTakeaway" class="text-sm sm:text-base text-slate-800 leading-relaxed font-medium">
+          At ₹28.6 net CM per order, Instamart needs 2,431 orders/day per store to cover ₹69,515 in daily fixed costs—roughly 2.0x Q2 FY27's actual throughput (1,192 OPD). Volume alone cannot fix losses; management must execute CM levers and densify existing stores before expanding.
+        </p>
+      </div>
+
+      <!-- Historical Utilisation Context -->
+      <div class="lg:col-span-5 bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Historical Store Utilisation (OPD)</h3>
+          <span class="text-[11px] font-medium text-slate-400">1,021 → 1,240 stores</span>
+        </div>
+        <div class="grid grid-cols-7 gap-1.5 text-center">
+          <div class="bg-slate-50 rounded-lg py-2 px-1 border border-slate-100">
+            <div class="text-[10px] font-semibold text-slate-500">Q4'25</div>
+            <div class="text-xs font-bold text-navy mt-0.5 tabular-nums">1,190</div>
+          </div>
+          <div class="bg-orange-50 rounded-lg py-2 px-1 border border-orange-100">
+            <div class="text-[10px] font-semibold text-orange-700">Q1'26</div>
+            <div class="text-xs font-bold text-orange-700 mt-0.5 tabular-nums">985</div>
+          </div>
+          <div class="bg-slate-50 rounded-lg py-2 px-1 border border-slate-100">
+            <div class="text-[10px] font-semibold text-slate-500">Q2'26</div>
+            <div class="text-xs font-bold text-navy mt-0.5 tabular-nums">1,025</div>
+          </div>
+          <div class="bg-slate-50 rounded-lg py-2 px-1 border border-slate-100">
+            <div class="text-[10px] font-semibold text-slate-500">Q3'26</div>
+            <div class="text-xs font-bold text-navy mt-0.5 tabular-nums">1,034</div>
+          </div>
+          <div class="bg-slate-50 rounded-lg py-2 px-1 border border-slate-100">
+            <div class="text-[10px] font-semibold text-slate-500">Q4'26</div>
+            <div class="text-xs font-bold text-navy mt-0.5 tabular-nums">1,093</div>
+          </div>
+          <div class="bg-slate-50 rounded-lg py-2 px-1 border border-slate-100">
+            <div class="text-[10px] font-semibold text-slate-500">Q1'27</div>
+            <div class="text-xs font-bold text-navy mt-0.5 tabular-nums">1,089</div>
+          </div>
+          <div class="bg-emerald-50 rounded-lg py-2 px-1 border border-emerald-200">
+            <div class="text-[10px] font-semibold text-emerald-700">Q2'27</div>
+            <div class="text-xs font-bold text-emerald-700 mt-0.5 tabular-nums">1,192</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Methodology & Source Footnote -->
+    <footer class="bg-slate-100/80 rounded-xl px-5 py-3.5 border border-slate-200 text-xs text-slate-600 leading-relaxed">
+      <strong class="text-navy">Methodology:</strong>
+      Step 1: Q4 FY26 baseline −₹12.6 CM − ₹63.6 below-CM = −₹76.2 EBITDA loss/order &nbsp;|&nbsp;
+      Step 2: ₹63.6 × 1,093 ≈ ₹69,500/day fixed store cost &nbsp;|&nbsp;
+      Step 3: Add active levers to starting CM (minus any variable portion of below-CM cost) &nbsp;|&nbsp;
+      Step 4: Divide daily fixed cost by net CM per order.
+      <span class="block sm:inline sm:ml-2 text-slate-500">Source: Swiggy Q4 FY25–Q2 FY27 shareholder letters; lever values are management targets and break-even volumes are model estimates.</span>
+    </footer>
+
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    (function () {
+      const Q4_FY26_BELOW_CM = 63.6;
+      const Q4_FY26_OPD = 1093;
+      const Q2_FY27_OPD = 1192;
+      const BASE_DAILY_BELOW_CM_COST = Q4_FY26_BELOW_CM * Q4_FY26_OPD; // 69,514.8
+
+      // DOM Elements
+      const els = {
+        toggleMix: document.getElementById('toggleMix'),
+        toggleAds: document.getElementById('toggleAds'),
+        toggleDens: document.getElementById('toggleDens'),
+        toggleOpLev: document.getElementById('toggleOpLev'),
+        rangeMix: document.getElementById('rangeMix'),
+        rangeAds: document.getElementById('rangeAds'),
+        rangeDens: document.getElementById('rangeDens'),
+        rangeOpLev: document.getElementById('rangeOpLev'),
+        rangeStartCm: document.getElementById('rangeStartCm'),
+        rangeFixedPct: document.getElementById('rangeFixedPct'),
+        rangeCurrentOpd: document.getElementById('rangeCurrentOpd'),
+
+        valMix: document.getElementById('valMix'),
+        valAds: document.getElementById('valAds'),
+        valDens: document.getElementById('valDens'),
+        valOpLev: document.getElementById('valOpLev'),
+        valStartCm: document.getElementById('valStartCm'),
+        valFixedPct: document.getElementById('valFixedPct'),
+        valCurrentOpd: document.getElementById('valCurrentOpd'),
+        lblFixedSplit: document.getElementById('lblFixedSplit'),
+        lblVarSplit: document.getElementById('lblVarSplit'),
+
+        kpiNetCm: document.getElementById('kpiNetCm'),
+        kpiCmSub: document.getElementById('kpiCmSub'),
+        cmBadge: document.getElementById('cmBadge'),
+        kpiDailyFixed: document.getElementById('kpiDailyFixed'),
+        kpiFixedSub: document.getElementById('kpiFixedSub'),
+        fixedPctBadge: document.getElementById('fixedPctBadge'),
+        kpiBreakEven: document.getElementById('kpiBreakEven'),
+        kpiBeSub: document.getElementById('kpiBeSub'),
+        beBadge: document.getElementById('beBadge'),
+        kpiGap: document.getElementById('kpiGap'),
+        kpiGapSub: document.getElementById('kpiGapSub'),
+        gapBadge: document.getElementById('gapBadge'),
+        waterfallTotalTag: document.getElementById('waterfallTotalTag'),
+        strategicTakeaway: document.getElementById('strategicTakeaway'),
+        presetBtns: document.querySelectorAll('.preset-btn'),
+      };
+
+      // Format currency helpers
+      const fmtINR = (num, dec = 1) => {
+        const sign = num < 0 ? '-' : '';
+        return `${sign}₹${Math.abs(num).toFixed(dec)}`;
+      };
+      const fmtInt = (num) => Math.round(num).toLocaleString('en-IN');
+
+      // Initialize Chart 1: Waterfall Chart
+      const wfCtx = document.getElementById('waterfallChart').getContext('2d');
+      const waterfallChart = new Chart(wfCtx, {
+        type: 'bar',
+        data: {
+          labels: ['Starting CM', 'Mix & Margin', 'Ads Revenue', 'Densification', 'Op. Leverage', 'Target CM'],
+          datasets: [{
+            label: 'CM Bridge (₹/order)',
+            data: [[0, -1.4], [-1.4, 8.6], [8.6, 18.6], [18.6, 23.6], [23.6, 28.6], [0, 28.6]],
+            backgroundColor: ['#E11D48', '#F97316', '#F97316', '#F97316', '#F97316', '#0F172A'],
+            borderRadius: 6,
+            borderSkipped: false,
+            barPercentage: 0.65,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0F172A',
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                label: (ctx) => {
+                  const [start, end] = ctx.raw;
+                  const diff = end - start;
+                  if (ctx.dataIndex === 0 || ctx.dataIndex === 5) {
+                    return ` Value: ${fmtINR(end)}`;
+                  }
+                  return ` Impact: ${diff >= 0 ? '+' : ''}${fmtINR(diff)} (Running: ${fmtINR(end)})`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: '#334155', font: { size: 11, weight: '600' } }
+            },
+            y: {
+              grid: { color: '#E2E8F0' },
+              ticks: {
+                color: '#64748B',
+                callback: (v) => `₹${v}`
+              }
+            }
+          }
+        }
+      });
+
+      // Initialize Chart 2: Break-Even Sensitivity Bar Chart
+      const sensCtx = document.getElementById('sensitivityChart').getContext('2d');
+      const sensitivityChart = new Chart(sensCtx, {
+        type: 'bar',
+        data: {
+          labels: [
+            'Actual Q4 FY26',
+            'Base Model',
+            'No ₹5 Op. Lev.',
+            'Q2 FY27 Start',
+            '80% Fixed Cost',
+            'Your Model'
+          ],
+          datasets: [{
+            label: 'Orders / Store / Day',
+            data: [1093, 2431, 2946, 2996, 3500, 2431],
+            backgroundColor: [
+              '#94A3B8',
+              '#0F172A',
+              '#334155',
+              '#475569',
+              '#64748B',
+              '#F97316'
+            ],
+            borderRadius: 6,
+            barPercentage: 0.62,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0F172A',
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                label: (ctx) => ctx.raw > 0 ? ` ${fmtInt(ctx.raw)} orders / day` : ' Unattainable (Net CM ≤ 0)'
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: '#334155', font: { size: 11, weight: '600' } }
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: '#E2E8F0' },
+              ticks: {
+                color: '#64748B',
+                callback: (v) => v.toLocaleString('en-IN')
+              }
+            }
+          }
+        }
+      });
+
+      // Highlight active preset button
+      function setActivePresetBtn(activeKey) {
+        els.presetBtns.forEach(btn => {
+          const isMatch = btn.dataset.preset === activeKey;
+          btn.classList.toggle('bg-navy', isMatch);
+          btn.classList.toggle('text-white', isMatch);
+          btn.classList.toggle('border-navy', isMatch);
+          btn.classList.toggle('bg-white', !isMatch);
+          btn.classList.toggle('text-slate-700', !isMatch);
+          btn.classList.toggle('border-slate-200', !isMatch);
+        });
+      }
+
+      // Main Calculation & UI Render Loop
+      function updateModel() {
+        // Sync slider disabled state
+        els.rangeMix.disabled = !els.toggleMix.checked;
+        els.rangeAds.disabled = !els.toggleAds.checked;
+        els.rangeDens.disabled = !els.toggleDens.checked;
+        els.rangeOpLev.disabled = !els.toggleOpLev.checked;
+
+        const mix = els.toggleMix.checked ? parseFloat(els.rangeMix.value) : 0;
+        const ads = els.toggleAds.checked ? parseFloat(els.rangeAds.value) : 0;
+        const dens = els.toggleDens.checked ? parseFloat(els.rangeDens.value) : 0;
+        const opLev = els.toggleOpLev.checked ? parseFloat(els.rangeOpLev.value) : 0;
+
+        const startCm = parseFloat(els.rangeStartCm.value);
+        const fixedPct = parseFloat(els.rangeFixedPct.value) / 100;
+        const currentOpd = parseInt(els.rangeCurrentOpd.value, 10);
+
+        const totalLevers = mix + ads + dens + opLev;
+        const grossTargetCm = startCm + totalLevers;
+
+        // Cost Split
+        const fixedCostPerOrderBase = Q4_FY26_BELOW_CM * fixedPct;
+        const varCostPerOrder = Q4_FY26_BELOW_CM * (1 - fixedPct);
+        const dailyFixedCost = fixedCostPerOrderBase * Q4_FY26_OPD;
+        const netCmForBe = grossTargetCm - varCostPerOrder;
+
+        const isProfitableCm = netCmForBe > 0;
+        const breakEvenOpd = isProfitableCm ? dailyFixedCost / netCmForBe : null;
+
+        // Update control labels
+        els.valMix.textContent = els.toggleMix.checked ? `+${fmtINR(mix)}` : '₹0.0 (Off)';
+        els.valAds.textContent = els.toggleAds.checked ? `+${fmtINR(ads)}` : '₹0.0 (Off)';
+        els.valDens.textContent = els.toggleDens.checked ? `+${fmtINR(dens)}` : '₹0.0 (Off)';
+        els.valOpLev.textContent = els.toggleOpLev.checked ? `+${fmtINR(opLev)}` : '₹0.0 (Off)';
+
+        els.valStartCm.textContent = fmtINR(startCm);
+        els.valStartCm.className = `text-sm font-bold tabular-nums ${startCm < 0 ? 'text-rose-600' : 'text-emerald-600'}`;
+        els.valFixedPct.textContent = `${Math.round(fixedPct * 100)}%`;
+        els.valCurrentOpd.textContent = `${fmtInt(currentOpd)} OPD`;
+        els.lblFixedSplit.textContent = `Fixed: ${fmtINR(fixedCostPerOrderBase)}/ord`;
+        els.lblVarSplit.textContent = `Variable: ${fmtINR(varCostPerOrder)}/ord`;
+
+        // Update KPI 1: Net CM
+        els.kpiNetCm.textContent = fmtINR(netCmForBe);
+        els.kpiNetCm.className = `text-3xl font-extrabold tracking-tight ${netCmForBe > 0 ? 'text-navy' : 'text-rose-600'}`;
+        els.cmBadge.textContent = netCmForBe > 0 ? 'Positive' : 'Negative';
+        els.cmBadge.className = `text-xs font-semibold px-2 py-0.5 rounded-full ${netCmForBe > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`;
+        els.kpiCmSub.textContent = varCostPerOrder > 0
+          ? `Gross ${fmtINR(grossTargetCm)} − ${fmtINR(varCostPerOrder)} var. cost`
+          : `Base ${fmtINR(startCm)} + ${fmtINR(totalLevers)} active levers`;
+
+        // Update KPI 2: Daily Fixed Cost
+        els.kpiDailyFixed.textContent = `₹${fmtInt(dailyFixedCost)}`;
+        els.fixedPctBadge.textContent = `${Math.round(fixedPct * 100)}% Fixed`;
+        els.kpiFixedSub.textContent = `${fmtINR(fixedCostPerOrderBase)}/ord × ${fmtInt(Q4_FY26_OPD)} Q4 FY26 OPD`;
+
+        // Update KPI 3 & 4: Break-Even & Gap
+        if (isProfitableCm) {
+          const multiplier = breakEvenOpd / currentOpd;
+          const diff = breakEvenOpd - currentOpd;
+          els.kpiBreakEven.textContent = fmtInt(breakEvenOpd);
+          els.kpiBreakEven.className = 'text-3xl font-extrabold tracking-tight text-swiggy';
+          els.kpiBeSub.textContent = 'Orders per dark store per day';
+          els.beBadge.textContent = breakEvenOpd <= currentOpd ? 'Achieved' : 'Required';
+          els.beBadge.className = `text-xs font-semibold px-2 py-0.5 rounded-full ${breakEvenOpd <= currentOpd ? 'bg-emerald-50 text-emerald-700' : 'bg-orange-50 text-orange-700'}`;
+
+          els.kpiGap.textContent = `${multiplier.toFixed(1)}x`;
+          els.gapBadge.textContent = `${fmtInt(currentOpd)} Base`;
+          els.kpiGapSub.textContent = diff > 0
+            ? `+${fmtInt(diff)} orders/day needed per store`
+            : `${fmtInt(Math.abs(diff))} orders/day above break-even`;
+        } else {
+          els.kpiBreakEven.textContent = 'N/A';
+          els.kpiBreakEven.className = 'text-3xl font-extrabold tracking-tight text-rose-600';
+          els.kpiBeSub.textContent = 'Impossible while Net CM ≤ ₹0';
+          els.beBadge.textContent = 'CM Negative';
+          els.beBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700';
+
+          els.kpiGap.textContent = '∞';
+          els.kpiGapSub.textContent = 'Turn Net CM positive before scaling';
+        }
+
+        // Update Waterfall Chart
+        const r1 = startCm + mix;
+        const r2 = r1 + ads;
+        const r3 = r2 + dens;
+        const r4 = r3 + opLev;
+        els.waterfallTotalTag.textContent = `Gross CM: ${fmtINR(r4)}`;
+
+        waterfallChart.data.datasets[0].data = [
+          [0, startCm],
+          [startCm, r1],
+          [r1, r2],
+          [r2, r3],
+          [r3, r4],
+          [0, r4]
+        ];
+        waterfallChart.data.datasets[0].backgroundColor = [
+          startCm < 0 ? '#E11D48' : '#10B981',
+          '#F97316',
+          '#F97316',
+          '#F97316',
+          '#F97316',
+          r4 >= 0 ? '#0F172A' : '#E11D48'
+        ];
+        waterfallChart.update();
+
+        // Update Sensitivity Chart ("Your Model" bar)
+        sensitivityChart.data.datasets[0].data[5] = isProfitableCm ? Math.round(breakEvenOpd) : 0;
+        sensitivityChart.update();
+
+        // Update Dynamic Strategic Takeaway
+        if (!isProfitableCm) {
+          els.strategicTakeaway.innerHTML =
+            `With Net CM at <strong class="text-rose-600">${fmtINR(netCmForBe)}/order</strong>, adding more orders actually <em>increases</em> total store losses. Break-even is mathematically impossible until management turns CM positive through mix, ads, and densification.`;
+        } else {
+          const vsQ2 = breakEvenOpd / Q2_FY27_OPD;
+          if (breakEvenOpd <= currentOpd) {
+            els.strategicTakeaway.innerHTML =
+              `At <strong class="text-emerald-700">${fmtINR(netCmForBe)}</strong> net CM per order, this dark store hits break-even at <strong>${fmtInt(breakEvenOpd)} OPD</strong>—already below your current ${fmtInt(currentOpd)} OPD run-rate. Management now has unit-economic room to selectively expand store density.`;
+          } else {
+            els.strategicTakeaway.innerHTML =
+              `At <strong>${fmtINR(netCmForBe)}</strong> net CM per order, Instamart needs <strong>${fmtInt(breakEvenOpd)} orders/day</strong> per store to cover <strong>₹${fmtInt(dailyFixedCost)}</strong> in daily fixed costs—roughly <strong>${vsQ2.toFixed(1)}x</strong> Q2 FY27's actual throughput (1,192 OPD). Volume alone cannot fix losses; execute CM levers and densify existing stores first.`;
+          }
+        }
+      }
+
+      // Preset definitions matching slide sensitivities
+      const presets = {
+        base: {
+          toggleMix: true, rangeMix: 10,
+          toggleAds: true, rangeAds: 10,
+          toggleDens: true, rangeDens: 5,
+          toggleOpLev: true, rangeOpLev: 5,
+          rangeStartCm: -1.4, rangeFixedPct: 100, rangeCurrentOpd: 1093
+        },
+        noOpLev: {
+          toggleMix: true, rangeMix: 10,
+          toggleAds: true, rangeAds: 10,
+          toggleDens: true, rangeDens: 5,
+          toggleOpLev: false, rangeOpLev: 5,
+          rangeStartCm: -1.4, rangeFixedPct: 100, rangeCurrentOpd: 1093
+        },
+        q2Start: {
+          toggleMix: true, rangeMix: 10,
+          toggleAds: true, rangeAds: 10,
+          toggleDens: true, rangeDens: 5,
+          toggleOpLev: true, rangeOpLev: 5,
+          rangeStartCm: -6.8, rangeFixedPct: 100, rangeCurrentOpd: 1192
+        },
+        fixed80: {
+          toggleMix: true, rangeMix: 10,
+          toggleAds: true, rangeAds: 10,
+          toggleDens: true, rangeDens: 5,
+          toggleOpLev: true, rangeOpLev: 5,
+          rangeStartCm: -1.4, rangeFixedPct: 80, rangeCurrentOpd: 1093
+        }
+      };
+
+      // Attach preset click handlers
+      els.presetBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = presets[btn.dataset.preset];
+          if (!p) return;
+          els.toggleMix.checked = p.toggleMix;
+          els.rangeMix.value = p.rangeMix;
+          els.toggleAds.checked = p.toggleAds;
+          els.rangeAds.value = p.rangeAds;
+          els.toggleDens.checked = p.toggleDens;
+          els.rangeDens.value = p.rangeDens;
+          els.toggleOpLev.checked = p.toggleOpLev;
+          els.rangeOpLev.value = p.rangeOpLev;
+          els.rangeStartCm.value = p.rangeStartCm;
+          els.rangeFixedPct.value = p.rangeFixedPct;
+          els.rangeCurrentOpd.value = p.rangeCurrentOpd;
+          setActivePresetBtn(btn.dataset.preset);
+          updateModel();
+        });
+      });
+
+      // Attach input listeners
+      [
+        els.toggleMix, els.toggleAds, els.toggleDens, els.toggleOpLev,
+        els.rangeMix, els.rangeAds, els.rangeDens, els.rangeOpLev,
+        els.rangeStartCm, els.rangeFixedPct, els.rangeCurrentOpd
+      ].forEach(el => {
+        el.addEventListener('input', () => {
+          setActivePresetBtn(''); // clear preset highlight on manual edit
+          updateModel();
+        });
+      });
+
+      // Initial render
+      updateModel();
+    })();
+  </script>
+</body>
+</html>
